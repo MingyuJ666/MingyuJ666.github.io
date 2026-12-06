@@ -32,7 +32,7 @@
 
 
 
-- [SAGE: An Agentic Explainer Framework for Interpreting SAE Features in Language Models](https://arxiv.org/abs/2502.01563) (**EACL 2026 Industry Track**)
+- [SAGE: An Agentic Explainer Framework for Interpreting SAE Features in Language Models](https://aclanthology.org/2026.eacl-industry.37/) (**EACL 2026 Industry Track**)
 
   Jiaojiao Han, Wujiang Xu, **Mingyu Jin**, Mengnan Du
   

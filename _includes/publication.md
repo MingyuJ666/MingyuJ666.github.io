@@ -50,7 +50,7 @@
 
   **Mingyu Jin**, Weidi Luo, Sitao Cheng, Xinyi Wang, Wenyue Hua, Ruixiang Tang, William Yang Wang, Yongfeng Zhang
   
-  [![Code](https://img.shields.io/badge/Code-on%20GitHub-000?logo=github&logoColor=white)](https://github.com/MingyuJ666/Rope_with_LLM)
+  [![Code](https://img.shields.io/badge/Code-on%20GitHub-000?logo=github&logoColor=white)](https://github.com/MingyuJ666/Disentangling-Memory-and-Reasoning)
 
  - [Disentangling Logic: The Role of Context in Large Language Model Reasoning Capabilities](https://arxiv.org/pdf/2406.02787) (**ACL Findings 2025**)
 

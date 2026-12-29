@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Beyond the Infinite-Width Approximation: A Feedback Control Perspective on μP · Mingyu Jin and Zhaoran Wang</title>
+<meta name="author" content="Mingyu Jin">
+<meta name="author" content="Zhaoran Wang">
+<meta name="description" content="A four-seed experiment with an LLM choosing gradient measurements and controlling six learning rates during finite-width μP training.">
+<link rel="stylesheet" href="../style.css">
+<nav><a href="/">Mingyu Jin</a><a href="../">← Research notes</a></nav>
+<main>
+<header><div class="label">Learning theory &nbsp; / &nbsp; Optimization</div>
+<h1>Beyond the Infinite-Width Approximation: A Feedback Control Perspective on μP</h1>
+<div class="meta"><strong>Mingyu Jin and Zhaoran Wang</strong> &nbsp;·&nbsp; <time datetime="2026-12-29" style="white-space:nowrap">December 29, 2026</time></div>
+<p class="lead">Can a small model tell us how a larger one would learn? I gave a language model control over six learning rates to find out what it could infer from watching one network train.</p>
+</header>
+<article>
+<p>Imagine you have the budget to train a large language model once. You can afford dozens of experiments on a smaller version. Which learning rate should you use for the expensive run?</p>
+<p>One reason this is hard is that widening a network changes how many numbers contribute to each prediction. A small change to each weight can add up to a very different change in the output. The learning rate that worked beautifully on the small model might move the larger one too far, or barely move it at all.</p>
+<h2>What μP buys us</h2>
+<p>Take a Transformer that predicts the next character in a Shakespeare play. At each position it represents the text so far with a vector of numbers. In this experiment, <strong>width</strong> is the length of that vector. Doubling the width from 64 to 128 gives the model twice as many coordinates to work with at each position.</p>
+<p><strong>Maximal Update Parametrization (μP)</strong> specifies how to scale initialization, the output layer and learning rates as width changes. Different kinds of weights follow different rules. The idea is to keep the changes in learned features substantial and stable as the network gets wider. The <a href="https://arxiv.org/abs/2011.14522">infinite-width theory of feature learning</a> explains why the choice of scaling matters.</p>
+<p>The practical payoff is <a href="https://arxiv.org/abs/2203.03466">μTransfer</a>. Tune a base learning rate on a cheaper network, then use the same base setting with the wider network’s μP scaling. Many good settings carry over. Two models can still prefer the same learning rate and learn at different speeds.</p>
+<p>That remaining difference is what I wanted to study. Could an agent watch the smaller model, detect when its behavior diverges from a wider model’s, and adjust training to bring the two closer? Training both models side by side would make the comparison easy, but would also spend the compute we hoped to save.</p>
+<h2>What would count as success?</h2>
+<p>I used cross-entropy loss, a score that penalizes the model for assigning too little probability to the correct next character. Lower is better. Call the difference in training loss on the same text <em>the gap</em>.</p>
+<div class="eq"><math display="block" aria-label="Gap equals loss at width 64 minus loss at width 128"><mi>Δ</mi><mo>=</mo><msub><mi>L</mi><mn>64</mn></msub><mo>−</mo><msub><mi>L</mi><mn>128</mn></msub></math></div>
+<p>A positive gap means the smaller model is doing worse. A gap of zero says the models have the same loss, even if both are terrible. So I also scored the smaller model on unseen text. This second score guards against celebrating a controller that makes the models equally bad.</p>
+<figure class="demo">
+<strong>Try one hypothetical update</strong>
+<p>The smaller model starts at 2.24 and the wider one at 2.20. The smaller model improves by 0.01. How much does the wider model improve?</p>
+<label for="gain">Wider model’s loss reduction &nbsp; <output id="amount" for="gain">0.02</output></label>
+<input type="range" id="gain" min="0" max="4" value="2" step="1">
+<div class="scale"><span>Width 64</span><meter min="2.15" max="2.25" value="2.23"></meter><span>2.23</span></div>
+<div class="scale"><span>Width 128</span><meter id="wide" min="2.15" max="2.25" value="2.18"></meter><span id="loss">2.18</span></div>
+<p id="change" aria-live="polite">The gap grows from 0.04 to 0.05.</p>
+<figcaption>Illustrative numbers. Both bars show loss on a scale from 2.15 to 2.25.</figcaption>
+</figure>
+<script>
+const gain=document.querySelector('#gain');
+gain.oninput=()=>{
+ const n=Number(gain.value);
+ document.querySelector('#amount').value=(n/100).toFixed(2);
+ document.querySelector('#wide').value=(220-n)/100;
+ document.querySelector('#loss').textContent=((220-n)/100).toFixed(2);
+ document.querySelector('#change').textContent=n===1?'The gap stays at 0.04.':'The gap '+(n?'grows':'shrinks')+' from 0.04 to '+((3+n)/100).toFixed(2)+'.';
+};
+gain.oninput();
+</script>
+<p>This is the central difficulty. The agent can measure how the smaller model responds to a learning-rate change. To predict how the gap moves, it also needs the response of the model it cannot see.</p>
+<h2>What the agent actually does</h2>
+<p>There are two models in the live experiment. A five-layer Transformer learns to predict characters. A separate language model, Codex, periodically reads a short numerical training report and writes a rule for adjusting the Transformer’s learning rates. PyTorch computes the derivatives and runs the optimizer. The width-128 Transformer enters the experiment only afterward, for scoring.</p>
+<figure class="loop">
+<div><b>Transformer</b>Recent losses, channel statistics and previous adjustments</div>
+<div><b>Codex</b>Estimate the gap and request a measurement</div>
+<div><b>PyTorch</b>Simulate an update and measure how sensitive the loss is</div>
+<div><b>Codex</b>Revise the estimate and write a feedback rule</div>
+<div><b>Trainer</b>Check the rule, adjust six learning rates and continue training ↺</div>
+<figcaption>The new training history feeds the next decision. Neither validation scores nor wider-model observations enter this loop.</figcaption>
+</figure>
+<p><strong>Estimate.</strong> The report includes a clue about width. Randomly split the channels feeding the final prediction in half. Double each half’s contribution to compensate for the missing channels, then compare the average loss of those two predictions with the full prediction. If the halves disagree, the prediction depends on which channels we keep. Can that tell us what adding channels would do?</p>
+<p><strong>Measure.</strong> The agent must choose how to spend its measurement budget before it sees the results. It can compare gradients on different passages of text or test how sharply the response changes when learning rates increase together. In one run it chose the curvature test first, then compared the current passage with a previous one, and later requested a comparison with the training batch.</p>
+<p>For each measurement, PyTorch tries a virtual optimizer update and asks how the loss on a separate passage of training text would change if one group’s learning rate increased a little. This derivative is a <em>hypergradient</em>. A negative value suggests that a slightly larger learning rate would help on that passage.</p>
+<p><strong>Control.</strong> Here is a rule Codex actually wrote during that run. It applies the same expression to each group, using each group’s own measurements.</p>
+<div class="eq"><math display="block" aria-label="Preference equals b minus the sum of g and a divided by two plus h squared"><mi>p</mi><mo>=</mo><mi>b</mi><mo>−</mo><mfrac><mrow><mi>g</mi><mo>+</mo><mi>a</mi></mrow><mrow><mn>2</mn><mo>+</mo><msup><mi>h</mi><mn>2</mn></msup></mrow></mfrac></math></div>
+<p>Here <em>b</em> is ten times the estimated gap, <em>g</em> is the normalized hypergradient, <em>a</em> is its recent moving average and <em>h</em> measures curvature in this example. If the current and recent gradients both favor a larger learning rate, they push the preference upward. Strong curvature dampens that push. Codex can rewrite the expression when it sees fresh evidence.</p>
+<p>The trainer turns the preferences into six bounded adjustments, one for each Transformer block and one for the remaining parameters. It considers them together because several groups could each try to correct the entire gap. The agent chooses how strongly to pursue the correction and how cautious to be. The trainer keeps every rate between about 91% and 110% of its scheduled μP value.</p>
+<details><summary>How the six adjustments are combined</summary>
+<p>Let <em>z</em> be six numbers between −1 and 1. Each group’s multiplier is 1.1 raised to its corresponding number. The trainer takes the hyperbolic tangent of each preference to obtain a proposed vector <em>z₀</em>, then minimizes</p>
+<div class="eq compact">‖z − z₀‖² + λ(r + v · z)² + ρ(w · z)².</div>
+<p>The first term keeps the action close to the proposal. The second asks the predicted loss change to cancel a fraction of the gap. The third discourages movement along a direction flagged by the extra measurement.</p>
+<p>More precisely, let <em>j</em> be the gradient of the small model’s virtual control loss with respect to <em>z</em> at zero. Set <em>s</em> = ‖j‖ + 0.0001, <em>v</em> = j/s and <em>r</em> = estimated gap divided by Hs. The vector <em>w</em> is the extra signal normalized with a small denominator floor, or zero when absent. Codex chooses λ, ρ and the horizon H. The trainer supplies the objective and solver.</p>
+<p>The first term is strictly convex and the remaining terms are convex for the allowed positive weights, so the bounded problem has a unique solution. That guarantee concerns the local objective. The true gap also depends on the wider model’s unknown response.</p>
+</details>
+<h2>What can one width tell us?</h2>
+<p>Consider a simplified model in which each output score averages contributions from independent, identically distributed channels. Doubling the number of channels halves the variance of the average. Because cross-entropy is convex in the scores, random fluctuations raise the expected loss. In this model, reducing that variance can reduce the loss.</p>
+<p>Write <em>L(n)</em> for the expected loss at width <em>n</em>. Suppose the leading correction to its limiting value is proportional to 1/n. Halving the width then adds about twice as much loss as doubling the width removes.</p>
+<div class="eq compact">½ [L(n/2) − L(n)] ≈ L(n) − L(2n)</div>
+<p>For example, suppose the excess losses at widths 32, 64 and 128 are 0.08, 0.04 and 0.02. The first difference is 0.04. Half of it gives 0.02, exactly the second difference. This is why the report includes half the penalty from splitting the readout.</p>
+<details><summary>Where the 1/n approximation comes from</summary>
+<p>For a fixed target, suppose the vector of scores before softmax is the sample mean of independent copies of a random vector with mean μ, covariance Σ and finite fourth moment. In fixed dimension, a Taylor expansion of cross-entropy ℓ around μ gives</p>
+<div class="eq compact">L(n) = ℓ(μ) + tr(∇²ℓ(μ)Σ)/(2n) + O(n⁻²).</div>
+<p>The linear term averages to zero. The quadratic term uses the covariance Σ/n of the sample mean. The signed third moments and the fourth-order remainder contribute O(n⁻²). Under these assumptions each half has the distribution of a width-n/2 average, so the two sides of the approximation agree in expectation up to O(n⁻²).</p>
+</details>
+<p>There are two catches. First, the channels of a trained Transformer learned together. Dropping half the output channels cannot reproduce the training history of a smaller network. Second, the argument concerns an average over random draws. In one run, the smaller model can outperform the larger one. The split penalty is always nonnegative by convexity, so it cannot express that reversal on its own.</p>
+<p><strong>A limit on what we can infer.</strong> Imagine two possible worlds with exactly the same small model, including every gradient the agent could request. In one world the wider model matches it. In the other the wider model’s loss is 0.04 lower. The agent receives identical reports and must give the same prediction in both. Even the midpoint, 0.02, misses by 0.02 in each world.</p>
+<p>To rule out one of these worlds, we need an assumption linking widths or independent information about the wider network. This argument explains why such assumptions matter. It leaves open how informative the measurements are in a particular Transformer family.</p>
+<h2>What happened in the experiment?</h2>
+<p>I trained on Tiny Shakespeare with MuAdam, an Adam optimizer configured for μP. For each run I recorded the sequence of six multipliers. After training, I replayed those multipliers on a width-128 model using the same text batches and its own μP scaling. This compares widths under the same actions. Comparing the controlled model with fixed μP at width 64 separately tells us what changing the policy did.</p>
+<p>The agent estimated the recent average gap. For evaluation I squared each training loss difference affected by the controller and averaged the squares, so positive and negative differences could not cancel. The validation column measures final loss on unseen text at width 64. Lower is better in both columns.</p>
+<figure>
+<table><thead><tr><th scope="col">Controller</th><th scope="col">Validation loss</th><th scope="col">Mean squared gap</th></tr></thead>
+<tbody>
+<tr><td>Fixed μP</td><td>2.206901</td><td>0.001726</td></tr>
+<tr><td>Rule-based block control</td><td><strong>2.203338</strong></td><td><strong>0.001565</strong></td></tr>
+<tr><td>Agent formulas alone</td><td>2.208044</td><td>0.001711</td></tr>
+<tr><td>Agent + joint control</td><td>2.204900</td><td>0.001731</td></tr>
+</tbody></table>
+<figcaption>Means over four paired seeds. The formula-only run reused saved agent decisions and recomputed actions on its own trajectory. The first two rows use earlier runs with matched initializations. Compute budgets differed.</figcaption>
+</figure>
+<p>Joint control beat fixed μP on validation loss in three of four runs. Its average squared gap was slightly larger. A simpler mathematical controller had the best average on both measures. Four seeds give us little precision about differences this small.</p>
+<p>The extra measurements also gave a mixed result. Across twelve decisions the average absolute error was 0.02514 for a prediction of zero, 0.01440 for the agent’s initial estimate and 0.01540 after it saw the requested measurement. The agent beat a simple baseline, but its revisions made the estimates slightly worse. Those decisions came from four runs with seeds reused during development.</p>
+<details><summary>How much did the experiment cost?</summary>
+<p>Each run used 144 baseline measurements and 48 extra measurements. Across four runs, all 24 Codex requests completed without rejection or fallback. Online training averaged 39.35 seconds on CPU, including 25.23 seconds waiting for Codex. The wider reference cost another 17.94 seconds per run. Jobs ran concurrently. The comparison did not equalize wall-clock time.</p>
+</details>
+<h2>The missing prediction</h2>
+<p>Return to the slider. Even if I tell you the starting gap exactly, you still need to know how far the wider model’s bar will move. In these experiments the agent sometimes found updates that helped the smaller network, yet the average squared gap barely changed relative to fixed μP. Both widths are finite. These measurements cannot establish how far either model is from an infinite-width limit.</p>
+<p>My next test would give the agent two candidate updates and ask which will shrink the gap more. I would record its choice before evaluating either candidate on a wider model, using fresh random seeds. That would test the prediction the controller actually needs to make.</p>
+
+<p class="links"><a href="../">← All research notes</a></p>
+</article></main><footer><span>Mingyu Jin</span><a href="/">Academic homepage ↗</a></footer></html>

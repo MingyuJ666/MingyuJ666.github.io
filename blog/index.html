@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Research notes · Mingyu Jin</title>
+<meta name="description" content="Mingyu Jin’s research blog on learning theory, optimization and language models.">
+<link rel="stylesheet" href="style.css">
+<nav><a href="/">Mingyu Jin</a><a href="/">Academic homepage ↗</a></nav>
+<main>
+<header><div class="label">Research blog</div><h1>Research notes</h1>
+<p class="lead">Experiments in learning theory, optimization and language models.</p></header>
+<section class="feature">
+<div><div class="label">Dec 29, 2026 &nbsp; / &nbsp; Optimization</div>
+<h2><a class="title" href="llm-feedback/">Beyond the Infinite-Width Approximation: A Feedback Control Perspective on μP</a></h2>
+<p>An LLM observes one training trajectory, selects gradient measurements and revises a feedback law. Can it reduce the loss gap between two model widths?</p>
+<a class="links" href="llm-feedback/">Read the experiment →</a></div>
+<svg viewBox="0 0 340 220" role="img" aria-label="Feedback loop from a width 64 model through gradient measurements to six learning rate adjustments">
+<rect width="340" height="220" fill="#143849"/>
+<g fill="none" stroke="#9fdfc7" stroke-width="1.6">
+<path d="M66 110H141M135 105l6 5-6 5M276 50Q276 26 239 26H72Q49 26 49 52V84M44 78l5 6 5-6"/>
+<path d="M194 110Q225 110 244 50H276M194 110Q226 110 244 74H276M194 110Q226 110 244 98H276M194 110Q226 110 244 122H276M194 110Q226 110 244 146H276M194 110Q226 110 244 170H276" transform="translate(0 0)"/>
+<circle cx="49" cy="110" r="19"/><rect x="144" y="86" width="50" height="48" rx="5"/></g>
+<g fill="#ffc58e"><circle cx="276" cy="50" r="4"/><circle cx="276" cy="74" r="4"/><circle cx="276" cy="98" r="4"/><circle cx="276" cy="122" r="4"/><circle cx="276" cy="146" r="4"/><circle cx="276" cy="170" r="4"/></g>
+<g text-anchor="middle" font-family="monospace" font-size="13" fill="white"><text x="49" y="115">64</text><text x="169" y="115">LLM</text><text x="49" y="198">Model</text><text x="169" y="198">Controller</text><text x="276" y="198">6 rates</text></g></svg>
+</section>
+<section class="feature">
+<div><div class="label">Dec 17, 2026 &nbsp; / &nbsp; Glassbox</div>
+<h2><a class="title" href="glassbox/">A Qwen neuron that predicts GPT’s math mistakes</a></h2>
+<p>How much can one neuron in Qwen3.5-9B tell us about GPT-5.1’s mistakes? Explore how problem difficulty affects the prediction.</p>
+<a class="links" href="glassbox/">Explore the interactive essay →</a></div>
+<svg viewBox="0 0 340 220" aria-hidden="true">
+<rect width="340" height="220" fill="#eeeae0"/>
+<defs><pattern id="neurons" width="30" height="30" x="5" y="5" patternUnits="userSpaceOnUse"><circle cx="15" cy="15" r="4" fill="#35616c"/></pattern></defs>
+<rect x="35" y="20" width="270" height="180" fill="url(#neurons)"/>
+<g fill="none" stroke="#ba421d"><circle cx="230" cy="80" r="22"/><circle cx="230" cy="80" r="12" fill="#ba421d"/></g>
+</svg>
+</section></main><footer><span>Mingyu Jin</span><a href="https://github.com/MingyuJ666">GitHub ↗</a></footer></html>

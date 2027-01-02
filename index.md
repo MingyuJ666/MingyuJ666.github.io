@@ -7,10 +7,6 @@ layout: homepage
 I received my M.S. in Computer Science from [Rutgers University–New Brunswick](https://newbrunswick.rutgers.edu/), where I worked on interpretability under the supervision of Professor [Dimitris N. Metaxas](https://dimitris.metaxas.cs.rutgers.edu/). My research interests lie in Explainable AI (XAI), with a focus on large language models (LLMs). Before that, I obtained my bachelor's degree from [the University of Liverpool](https://www.liverpool.ac.uk/). I currently have the privilege of working on optimization and theory under the guidance of Professor [Zhaoran Wang](https://zhaoranwang.github.io/). 
 
 
-## Research Blog
-
-[Research notes](/blog/) on learning theory, optimization and language models.
-
 ## Research Interests
 
 **Mechanistic Interpretability**, **Sparse Autoencoders (SAEs)**, **Science of LLMs**, **Learning Theory**
@@ -72,3 +68,7 @@ My research aims to uncover the core mechanisms underlying reasoning in large la
 {% include_relative _includes/publication.md %}
 {% include_relative _includes/project.md %}
 {% include_relative _includes/interest.md %}
+
+## Research Blog
+
+[Research notes](/blog/) on interpretability, learning theory, and optimization.

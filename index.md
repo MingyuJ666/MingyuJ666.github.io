@@ -13,9 +13,7 @@ I received my M.S. in Computer Science from [Rutgers University–New Brunswick]
 
 ### Research Overview
 
-My research aims to uncover the core mechanisms underlying reasoning in large language models, with the ultimate goal of enabling precise and comprehensive interventions in their reasoning processes.
-
-**I ❤️ Mech Interp!**
+My research aims to uncover the core mechanisms underlying reasoning in large language models, with the ultimate goal of enabling precise and comprehensive interventions in their reasoning processes. **I ❤️ Mech Interp!**
 
 <div style="overflow-x:auto;margin:24px 0 32px;padding:8px 0;">
 <div style="display:flex;align-items:stretch;min-width:510px;gap:14px;">
